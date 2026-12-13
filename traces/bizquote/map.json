@@ -1,0 +1,11 @@
+{
+ "app_id": "com.aistudio.bizquote.qtxrkp",
+ "made_by": "scripts/android/crawl.py",
+ "screens": [
+  {
+   "name": "BizQuote Icon",
+   "path": "(launch)",
+   "signature": []
+  }
+ ]
+}
