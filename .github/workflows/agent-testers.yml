@@ -387,6 +387,7 @@ jobs:
           REPAIR: ${{ inputs.repair }}
           REPLAY_CLOSED_GROUP: ${{ inputs.replay_traces != '' && 'noinet' || '' }}
           REPLAY_PARAMS: ${{ inputs.replay_traces != '' && secrets.REPLAY_PARAMS || '' }}
+          FIREBASE_EMULATORS: ${{ vars.FIREBASE_EMULATORS }}   # BizQuote addition, see the crash log line below
           APP_SOURCE: ${{ inputs.source_repo || github.repository }}
           APP_REF: ${{ inputs.ref }}
           APP_COMMIT: ${{ needs.build-android.outputs.app_commit }}
@@ -398,7 +399,11 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 127.0.0.1
-          script: bash scripts/android/run_agent.sh
+          # BizQuote addition (first line): stream the crash buffer into the encrypted results from the start,
+          # because screen.py reads and clears it and upstream keeps no stack trace. Off unless FIREBASE_EMULATORS.
+          script: |
+            if [ "$FIREBASE_EMULATORS" = true ]; then mkdir -p "results/$PERSONA" && nohup adb logcat -b crash -v time > "results/$PERSONA/crash-logcat.txt" 2>&1 & fi
+            bash scripts/android/run_agent.sh
 
       # BizQuote addition: the emulators' log (function requests and errors) joins the encrypted results
       - name: Firebase emulator log into the results (BizQuote)
