@@ -6,6 +6,7 @@
   },
   "persona": {
     "id": "malik",
+    "profile": "Small business owner checking the product catalog.",
     "goal": "Open the product catalog from the bottom bar.",
     "locale": "en-US",
     "context": {
