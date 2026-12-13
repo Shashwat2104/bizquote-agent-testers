@@ -285,6 +285,43 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
+      # BizQuote addition, not upstream: the Firebase Local Emulator Suite (Auth, Firestore, the paymentApi
+      # function) on this runner, reached by the app at 10.0.2.2. Agents sign in and save data with no
+      # production data and no secret. On when the repo variable FIREBASE_EMULATORS is "true" (the 25-input
+      # limit of workflow_dispatch is reached). Build with: android_build="bash testing/agent-testers/build-debug-apk.sh --emulators"
+      - name: App source for the Firebase emulators (BizQuote)
+        if: vars.FIREBASE_EMULATORS == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.source_repo }}
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          path: firebase-src
+          persist-credentials: false
+      - if: vars.FIREBASE_EMULATORS == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Firebase Local Emulator Suite (BizQuote)
+        if: vars.FIREBASE_EMULATORS == 'true'
+        working-directory: firebase-src
+        env: { FIREBASE_TOOLS_VERSION: 15.39.0 }
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64" && export PATH="$JAVA_HOME/bin:$PATH"
+          (cd functions && npm ci --silent --no-audit --no-fund)
+          # Dummy Razorpay secrets so the function loads; payments are out of scope for these tests
+          printf 'RAZORPAY_KEY_SECRET=emulator_dummy\nRAZORPAY_WEBHOOK_SECRET=emulator_dummy\n' > functions/.secret.local
+          npm install -g --silent "firebase-tools@$FIREBASE_TOOLS_VERSION"
+          nohup firebase emulators:start --only auth,firestore,functions --project demo-bizquote > "$RUNNER_TEMP/firebase-emulators.log" 2>&1 &
+          HEALTH=http://127.0.0.1:5001/demo-bizquote/asia-south1/paymentApi/api/health
+          for _ in $(seq 1 90); do curl -fs "$HEALTH" >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS -o /dev/null "$HEALTH" || { echo "::error::Firebase emulators did not start"; tail -40 "$RUNNER_TEMP/firebase-emulators.log"; exit 1; }
+          echo "Firebase emulators up: auth 9099, firestore 8085, functions 5001 (project demo-bizquote)"
+          # The test user of build-debug-apk.sh --emulators; it exists only in this Auth emulator
+          curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"agent-tester@example.com","password":"emulator-only-password"}' \
+            "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=emulator"
+          echo "Test user created in the Auth emulator"
+
       - name: Bug report to reproduce
         if: inputs.bug_report != ''
         env:
@@ -362,6 +399,12 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 127.0.0.1
           script: bash scripts/android/run_agent.sh
+
+      # BizQuote addition: the emulators' log (function requests and errors) joins the encrypted results
+      - name: Firebase emulator log into the results (BizQuote)
+        if: always() && vars.FIREBASE_EMULATORS == 'true'
+        env: { PERSONA: "${{ matrix.persona }}" }
+        run: mkdir -p "results/$PERSONA" && cp "$RUNNER_TEMP/firebase-emulators.log" "results/$PERSONA/" || true
 
       # Counts, durations, hashes and step ids only: no text of the app, no typed text
       - name: Replays, public (replay_traces)
