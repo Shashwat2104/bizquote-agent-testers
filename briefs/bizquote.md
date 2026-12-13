@@ -4,14 +4,13 @@ Read AGENT_BRIEF.md first: its tools, rules and final report all apply.
 Only the goal and the account rules change.
 
 ## Account and safety rules
-- Sign in ONLY with the button "Sign in as test user (debug build)". It uses a shared test
-  account. Never tap "Continue with Google" to add or use a Google account. If Google sign-in
+- Sign in ONLY with the button "Sign in as test user (debug build)". It uses a test account
+  on a local test backend that starts empty. Never tap "Continue with Google" to add or use a Google account. If Google sign-in
   is the only way in, that is a blocker finding.
-- Other testers use the same account at the same time: records you did not create can appear
-  or change. That is not a bug of the app.
+- Records you did not create (for example sample customers) can exist. Leave them as they are.
 - Never pay. You may open Settings > Plans & Billing and look, but never tap "Pay ... with
   Razorpay". Never restore a backup and never delete records you did not create.
-- Create at most ONE new quotation (the account has a monthly limit). Editing, duplicating
+- Create at most ONE new quotation (free plan: 10 per month). Editing, duplicating
   as a draft that you do not save, and converting your own quotation are fine.
 - Use made-up test data only: customer names like "Test Customer <persona>", phone
   9876543210, e-mail `<persona>@example.com`.
