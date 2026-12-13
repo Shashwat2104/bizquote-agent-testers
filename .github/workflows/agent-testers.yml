@@ -401,9 +401,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 127.0.0.1
           # BizQuote addition (first line): stream the crash buffer into the encrypted results from the start,
           # because screen.py reads and clears it and upstream keeps no stack trace. Off unless FIREBASE_EMULATORS.
-          script: |
-            if [ "$FIREBASE_EMULATORS" = true ]; then mkdir -p "results/$PERSONA" && nohup adb logcat -b crash -v time > "results/$PERSONA/crash-logcat.txt" 2>&1 & fi
-            bash scripts/android/run_agent.sh
+          # One line: the emulator runner starts each line in its own shell, and a reader left by an earlier line stops.
+          script: if [ "$FIREBASE_EMULATORS" = true ]; then mkdir -p "results/$PERSONA" && { adb logcat -b crash -v time > "results/$PERSONA/crash-logcat.txt" 2>&1 & }; fi; bash scripts/android/run_agent.sh
 
       # BizQuote addition: the emulators' log (function requests and errors) joins the encrypted results
       - name: Firebase emulator log into the results (BizQuote)
