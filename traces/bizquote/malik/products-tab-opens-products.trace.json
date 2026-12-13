@@ -1,0 +1,63 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "products-tab-opens-products",
+  "adapter": {
+    "id": "mobile-maestro"
+  },
+  "persona": {
+    "id": "malik",
+    "goal": "Open the product catalog from the bottom bar.",
+    "locale": "en-US",
+    "context": {
+      "platform": "android"
+    }
+  },
+  "steps": [
+    {
+      "id": "open",
+      "intent": "Fresh start of the debug build that uses the Firebase emulators.",
+      "action": {
+        "kind": "launchApp",
+        "appId": "com.aistudio.bizquote.qtxrkp",
+        "clearState": true
+      },
+      "checkpoints": []
+    },
+    {
+      "id": "sign-in",
+      "action": {
+        "kind": "tapOn",
+        "target": {
+          "text": "Sign in as test user (debug build)"
+        }
+      },
+      "checkpoints": []
+    },
+    {
+      "id": "products-tab",
+      "intent": "The Products tab of the bottom bar must open the product list, not the customers.",
+      "action": {
+        "kind": "tapOn",
+        "target": {
+          "text": "Products"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "product-search-shown",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Search products, unit (sq/ft, kg, hrs), or SKU..."
+            }
+          },
+          "observed": "failed"
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "exploredAt": "2026-12-13T12:00:00.000Z",
+    "agent": "written by hand for planted defect D1 (BizQuote branch test/planted-defects: Products opens Customers)"
+  }
+}
